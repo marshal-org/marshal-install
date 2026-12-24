@@ -9,7 +9,7 @@ This skill is for **you, the person installing Marshal into infrastructure you o
 cluster, your network and your data stay yours: every step says what it will create before
 it creates it, and nothing works around a guardrail that stops it.
 
-**Supported chart versions:** 0.40.x and 0.39.x
+**Supported chart versions:** 0.43.x and 0.42.x
 
 This text matches the installer release you check out in step 0. If your `chart_version` is
 older than the oldest version above, install a supported version instead: ask your Marshal

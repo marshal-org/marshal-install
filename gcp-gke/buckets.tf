@@ -32,6 +32,12 @@ variable "create_spaces_persistence_bucket" {
   default     = false
 }
 
+variable "create_lens_bucket" {
+  description = "Create the Lens GCS bucket (finished Lens reports) + bind it to the api's KSA via Workload Identity (roles/storage.objectAdmin). false (default) creates nothing — bring your own bucket/credentials instead."
+  type        = bool
+  default     = false
+}
+
 variable "storage_buckets_location" {
   description = "GCS location for the buckets. \"\" (default) uses `location`'s region (see cluster.tf's region derivation) — a multi-region value like \"EU\"/\"US\" also works if you want that instead."
   type        = string
@@ -39,7 +45,7 @@ variable "storage_buckets_location" {
 }
 
 locals {
-  create_any_storage_bucket = var.create_audit_persistence_bucket || var.create_spaces_persistence_bucket
+  create_any_storage_bucket = var.create_audit_persistence_bucket || var.create_spaces_persistence_bucket || var.create_lens_bucket
   storage_buckets_location  = var.storage_buckets_location != "" ? var.storage_buckets_location : local.region
 
   # GCS bucket names are globally unique across ALL of GCP — project_id +
@@ -47,6 +53,7 @@ locals {
   # having to pick names themselves.
   audit_persistence_bucket_name  = "${var.project_id}-${var.cluster_name}-audit-persistence"
   spaces_persistence_bucket_name = "${var.project_id}-${var.cluster_name}-spaces-persistence"
+  lens_bucket_name               = "${var.project_id}-${var.cluster_name}-lens"
 }
 
 # One shared GSA for both buckets — created if either is enabled. IAM grants
@@ -99,6 +106,28 @@ resource "google_storage_bucket" "spaces_persistence" {
   force_destroy               = var.force_destroy_buckets
 
   depends_on = [google_project_service.required]
+}
+
+resource "google_storage_bucket" "lens" {
+  count                       = var.create_lens_bucket ? 1 : 0
+  project                     = var.project_id
+  name                        = local.lens_bucket_name
+  location                    = local.storage_buckets_location
+  uniform_bucket_level_access = true
+  force_destroy               = var.force_destroy_buckets
+
+  versioning {
+    enabled = true
+  }
+
+  depends_on = [google_project_service.required]
+}
+
+resource "google_storage_bucket_iam_member" "lens_object_admin" {
+  count  = var.create_lens_bucket ? 1 : 0
+  bucket = google_storage_bucket.lens[0].name
+  role   = "roles/storage.objectAdmin"
+  member = "serviceAccount:${google_service_account.storage[0].email}"
 }
 
 resource "google_storage_bucket_iam_member" "audit_persistence_object_admin" {
@@ -191,4 +220,9 @@ output "supervisor_storage_service_account" {
 output "spaces_persistence_bucket" {
   description = "gs:// URL for the spaces-persistence bucket — wire via PUT /api/org/space-storage (provider=gcs), then enable it with PATCH /api/org/space-storage/enabled."
   value       = var.create_spaces_persistence_bucket ? "gs://${google_storage_bucket.spaces_persistence[0].name}" : null
+}
+
+output "lens_bucket" {
+  description = "gs:// URL for the Lens bucket — wire it in Lens storage setup (provider GCS, credential fields empty)."
+  value       = var.create_lens_bucket ? "gs://${google_storage_bucket.lens[0].name}" : null
 }

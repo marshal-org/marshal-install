@@ -449,6 +449,7 @@ the audit bucket the audit log is never exported.
 ```hcl
 create_audit_persistence_bucket  = true   # compliance export of the session audit trail
 create_spaces_persistence_bucket = true   # session pause/resume snapshots
+create_lens_bucket              = true   # finished Lens reports
 ```
 
 **Identity.** Two IAM roles, assumed through IRSA, no keys:

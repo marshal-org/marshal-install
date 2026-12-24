@@ -922,6 +922,7 @@ supports, not just GCP.
 ```hcl
 create_audit_persistence_bucket  = true
 create_spaces_persistence_bucket = true
+create_lens_bucket              = true
 ```
 
 Each toggle is separate — enable one, both, or neither. Whichever you turn on

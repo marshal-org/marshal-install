@@ -32,8 +32,14 @@ variable "create_spaces_persistence_bucket" {
   default     = false
 }
 
+variable "create_lens_bucket" {
+  description = "Create the Lens S3 bucket (finished Lens reports) + bind it to the api's KSA via IRSA. false (default) creates nothing — bring your own bucket/credentials instead."
+  type        = bool
+  default     = false
+}
+
 locals {
-  create_any_storage_bucket = var.create_audit_persistence_bucket || var.create_spaces_persistence_bucket
+  create_any_storage_bucket = var.create_audit_persistence_bucket || var.create_spaces_persistence_bucket || var.create_lens_bucket
   create_storage            = local.provision && local.create_any_storage_bucket
 
   # S3 bucket names are globally unique across ALL of AWS — cluster_name +
@@ -52,6 +58,7 @@ locals {
   storage_account_id             = try(one(data.aws_caller_identity.storage[*]).account_id, "")
   audit_persistence_bucket_name  = "${var.cluster_name}-audit-persistence-${local.storage_account_id}"
   spaces_persistence_bucket_name = "${var.cluster_name}-spaces-persistence-${local.storage_account_id}"
+  lens_bucket_name               = "${var.cluster_name}-lens-${local.storage_account_id}"
 
   # Only the api's KSA may assume the shared storage role, which reaches BOTH
   # buckets. The supervisor gets its own role (supervisor_storage below) that
@@ -81,7 +88,7 @@ output "_storage_buckets_require_provisioning" {
   value = null
   precondition {
     condition     = !local.create_any_storage_bucket || local.provision
-    error_message = "create_audit_persistence_bucket / create_spaces_persistence_bucket = true require deploy_cluster = true: the IRSA role needs the OIDC provider this flavor creates. On a reused cluster, bring your own bucket and IRSA role and set api_service_account_annotations / supervisor_service_account_annotations instead."
+    error_message = "create_audit_persistence_bucket / create_spaces_persistence_bucket / create_lens_bucket = true require deploy_cluster = true: the IRSA role needs the OIDC provider this flavor creates. On a reused cluster, bring your own bucket and IRSA role and set api_service_account_annotations / supervisor_service_account_annotations instead."
   }
 }
 
@@ -112,6 +119,41 @@ resource "aws_s3_bucket" "spaces_persistence" {
   force_destroy = var.force_destroy_buckets
 
   tags = { Name = local.spaces_persistence_bucket_name }
+}
+
+resource "aws_s3_bucket" "lens" {
+  count         = local.provision && var.create_lens_bucket ? 1 : 0
+  bucket        = local.lens_bucket_name
+  force_destroy = var.force_destroy_buckets
+
+  tags = { Name = local.lens_bucket_name }
+}
+
+resource "aws_s3_bucket_versioning" "lens" {
+  count  = local.provision && var.create_lens_bucket ? 1 : 0
+  bucket = aws_s3_bucket.lens[0].id
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_server_side_encryption_configuration" "lens" {
+  count  = local.provision && var.create_lens_bucket ? 1 : 0
+  bucket = aws_s3_bucket.lens[0].id
+  rule {
+    apply_server_side_encryption_by_default {
+      sse_algorithm = "AES256"
+    }
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "lens" {
+  count                   = local.provision && var.create_lens_bucket ? 1 : 0
+  bucket                  = aws_s3_bucket.lens[0].id
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
 }
 
 resource "aws_s3_bucket_server_side_encryption_configuration" "audit_persistence" {
@@ -217,6 +259,22 @@ data "aws_iam_policy_document" "storage_s3" {
       resources = ["${aws_s3_bucket.spaces_persistence[0].arn}/*"]
     }
   }
+  dynamic "statement" {
+    for_each = var.create_lens_bucket ? [1] : []
+    content {
+      effect    = "Allow"
+      actions   = ["s3:ListBucket"]
+      resources = [aws_s3_bucket.lens[0].arn]
+    }
+  }
+  dynamic "statement" {
+    for_each = var.create_lens_bucket ? [1] : []
+    content {
+      effect    = "Allow"
+      actions   = ["s3:GetObject", "s3:PutObject", "s3:DeleteObject"]
+      resources = ["${aws_s3_bucket.lens[0].arn}/*"]
+    }
+  }
 }
 
 # ── IRSA — the supervisor's own role: spaces bucket only ─────────────────────
@@ -284,4 +342,9 @@ output "audit_persistence_bucket" {
 output "spaces_persistence_bucket" {
   description = "s3:// URL for the spaces-persistence bucket — wire via PUT /api/org/space-storage (provider=s3), then enable it with PATCH /api/org/space-storage/enabled."
   value       = length(aws_s3_bucket.spaces_persistence) > 0 ? "s3://${aws_s3_bucket.spaces_persistence[0].bucket}" : null
+}
+
+output "lens_bucket" {
+  description = "s3:// URL for the Lens bucket — wire it in Lens storage setup (provider S3, credential fields empty)."
+  value       = length(aws_s3_bucket.lens) > 0 ? "s3://${aws_s3_bucket.lens[0].bucket}" : null
 }

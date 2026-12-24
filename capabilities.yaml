@@ -381,3 +381,24 @@ capabilities:
     enable: "nat_static_ip = true   # needs create_nat = true"
     disable: "nat_static_ip = false"
     needs: "create_nat = true"
+
+  - id: helm-apply-timeout
+    since: unreleased
+    flavors: [aws-eks, gcp-gke, single-node-k3s]
+    variables: []
+    kind: default-changed
+    default: "3600 seconds"
+    previous: "900 seconds"
+    when: before
+    disruptive: false
+    effect_on_existing: >-
+      terraform apply now waits up to one hour for Marshal to become ready, so a long
+      database migration no longer fails the apply. An install that is stuck also takes
+      up to one hour to report it instead of 15 minutes; watch the pods meanwhile.
+    question: >-
+      terraform apply now waits up to an hour for the upgrade to finish. Is that fine
+      for the pipeline or session you run it from (job time limit, credential lifetime)?
+    recommend: "Yes. Allow at least an hour in any pipeline that runs the apply."
+    enable: "nothing to set"
+    disable: "not configurable"
+    needs: ""
