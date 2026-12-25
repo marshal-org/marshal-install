@@ -9,7 +9,7 @@ This skill is for **you, the person installing Marshal into infrastructure you o
 cluster, your network and your data stay yours: every step says what it will create before
 it creates it, and nothing works around a guardrail that stops it.
 
-**Supported chart versions:** 0.43.x and 0.42.x
+**Supported chart versions:** 0.45.x and 0.44.x
 
 This text matches the installer release you check out in step 0. If your `chart_version` is
 older than the oldest version above, install a supported version instead: ask your Marshal
@@ -601,6 +601,9 @@ there (the workspace is `/home/agent`).
 
 ## Upgrading an existing install: decide every new capability
 
+Before anything else, back up Postgres and write down the chart version and installer tag in use:
+the installer's `UPGRADING.md` has the commands.
+
 An upgrade can add capabilities, or change a default, that your existing install never chose.
 Applying it blindly can restart things or replace a node group. So do this **before**
 `terraform plan`, every time:
@@ -932,5 +935,9 @@ reads. Send it to Marshal support with your question.
 - **Stop and ask when an answer would change what gets created**, especially anything that
   replaces a node group, a database or a network.
 - Upgrading is a new tag, `chart_version` plus `terraform apply`, after you have decided every
-  new capability in `capabilities.yaml` (see "Upgrading an existing install"), and rolling
-  back is `helm rollback marshal -n marshal`.
+  new capability in `capabilities.yaml` (see "Upgrading an existing install").
+- **Back up Postgres before every upgrade.** To return to the previous version, restore that
+  backup together with the previous chart version and installer tag, which loses the work
+  recorded after the backup. Follow the installer's `UPGRADING.md`
+  step by step, and ask before you run the restore. `helm rollback` leaves the database as it is,
+  and the previous API does not start on a newer database.

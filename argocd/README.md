@@ -155,9 +155,10 @@ kubectl logs -n marshal -l app.kubernetes.io/component=api | grep "license verif
   `syncPolicy.automated: {prune: true, selfHeal: true}` — see the comment in
   `application.yaml`. Be aware `selfHeal` will then revert any manual `kubectl`
   fix you apply mid-incident.
-- **Upgrade** — bump `targetRevision` in `application.yaml`, commit, then
-  `argocd app sync marshal` (automatic if you've opted into `automated`). Roll
-  back by reverting the commit + syncing, or `argocd app rollback marshal`.
+- **Upgrade** — back up Postgres, bump `targetRevision` in `application.yaml`,
+  commit, then `argocd app sync marshal` (automatic if you've opted into
+  `automated`). To return to the previous version, follow
+  [Upgrading and going back](../UPGRADING.md).
 - **Renew the license** — update the `marshal-license` Secret with the new JWT
   (`kubectl create secret … --dry-run=client -o yaml | kubectl apply -f -`), then
   restart the api. The Application is unchanged.

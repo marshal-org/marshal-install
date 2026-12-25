@@ -18,7 +18,8 @@ defaults.
   If you signed in only with `gcloud auth login`, Terraform's Google providers
   do not see that session; export a token instead
   (`export GOOGLE_OAUTH_ACCESS_TOKEN=$(gcloud auth print-access-token)`). The
-  token lasts about an hour, so refresh it before a long apply or destroy.
+  token lasts about an hour, so refresh it before a long apply or destroy
+  (see [A long upgrade and the access token](#a-long-upgrade-and-the-access-token)).
   Reuse needs `container.clusters.get`; provisioning needs `container.admin` +
   compute network admin on the project.
 - **Project APIs are enabled for you** (`enable_project_apis`, default `true`),
@@ -1054,6 +1055,33 @@ says `RUNNING`), take it out of the plan with
 `terraform untaint 'google_container_cluster.this[0]'` and apply again. Refresh
 `GOOGLE_OAUTH_ACCESS_TOKEN` first if you use one.
 
+### A long upgrade and the access token
+
+The `kubernetes` and `helm` providers sign in to the cluster with one Google
+access token, read when the run plans (`data "google_client_config"`). It is not
+renewed during the apply, and it lasts about an hour at most: less if you
+exported `GOOGLE_OAUTH_ACCESS_TOKEN` a while ago, or if a saved plan file is
+applied later (the file carries the token it was planned with). Plan and apply in
+one `terraform apply`, with a fresh token.
+
+The wait for the release counts against that hour, so raising
+`helm_timeout_seconds` above `3600` does not extend it here. When the token runs
+out mid-wait, the apply ends with an authorization error and Helm keeps the
+release as `pending-upgrade`, while the upgrade carries on in the cluster. The
+next apply then reports `another operation (install/upgrade/rollback) is in
+progress`. To finish:
+
+```bash
+# 1. Wait for the upgrade itself.
+kubectl rollout status deployment/marshal-api -n marshal --timeout=60m
+# 2. Remove Helm's unfinished record. The deployed revision before it stays.
+kubectl delete secret -n marshal -l owner=helm,name=marshal,status=pending-upgrade
+# 3. Apply again, with a fresh token.
+terraform apply
+```
+
+Substitute your release name and namespace if you changed them.
+
 ### If the cluster create failed
 
 A cluster whose create failed (status `ERROR`, or `GCE_STOCKOUT` in the apply's
@@ -1079,14 +1107,16 @@ as above. A zonal cluster also needs a third of the regional quota.
 
 ## Day-2 upgrade
 
+Back up Postgres first: [Upgrading and going back](../UPGRADING.md) has the commands.
+
 Check out the new installer tag and set `chart_version`. Then answer every
 `capabilities.yaml` entry newer than your version in `terraform.tfvars` (the
 `install-marshal` skill asks them one by one): pin your `spaces_pools` sizes so
 no pool is replaced. Set `pin_bundled_datastores = false` next to
 `taint_control_plane_pool = true` only when this upgrade turns `taint_control_plane_pool` on (from 0.29 or older, or it was `false`) and the bundled Redis or Postgres runs outside the control-plane pool today; check with `kubectl get pod -n marshal marshal-redis-master-0 marshal-postgresql-0 -o wide`. An install already running the taint keeps the default.
 Then `terraform init -upgrade`, `terraform plan` (it should replace nothing you
-did not choose), and `terraform apply`. Roll back with
-`helm rollback marshal -n marshal`.
+did not choose), and `terraform apply`. To return to the previous version, follow
+[Upgrading and going back](../UPGRADING.md).
 If a plan shows `registryAuth.secret.password` in clear text, that value
 comes from the release record of an apply made by an older installer. It
 shows once: after this apply, plans print `(sensitive value)`. Do not share

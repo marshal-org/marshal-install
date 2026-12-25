@@ -188,6 +188,8 @@ module "marshal" {
 
   values_overrides = var.values_overrides
 
+  helm_timeout_seconds = var.helm_timeout_seconds
+
   # Only install once the cluster is actually usable: both node groups ready,
   # the EBS CSI addon in place (bundled Redis's PVC needs it), the ALB
   # controller running (the Ingress needs it to get an address), and — when

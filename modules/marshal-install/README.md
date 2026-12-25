@@ -45,6 +45,7 @@ Full, commented list in [`variables.tf`](variables.tf). Grouped:
 | Marketplace | `marketplace_upstream`, `marketplace_token_exchange_url`, `marketplace_customer_repos` |
 | App secrets / KMS | `secrets_provider`, `secrets_existing_secret`, `secrets_external_secrets`, `kms_backend` |
 | Web sign-in | `basic_auth_enabled` |
+| Apply wait | `helm_timeout_seconds` (default `3600`) |
 | Escape hatch | `values_overrides` |
 
 Only `installation_jwt`, `chart_version`, and `ingress_host` have no default.

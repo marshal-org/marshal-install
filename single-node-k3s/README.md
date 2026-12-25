@@ -150,5 +150,6 @@ needs).
 
 ## Day-2 upgrade
 
-Bump `chart_version` in `terraform.tfvars` and `terraform apply`. Roll back with
-`helm rollback marshal -n marshal`.
+Back up Postgres, then bump `chart_version` in `terraform.tfvars` and `terraform apply`.
+The backup commands, and how to return to the previous version, are in
+[Upgrading and going back](../UPGRADING.md).

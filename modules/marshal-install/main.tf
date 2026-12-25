@@ -283,11 +283,11 @@ resource "helm_release" "marshal" {
   version   = var.chart_version
 
   # `terraform apply` waits until the release's resources are ready.
-  # 1h, the same as the chart's api.progressDeadlineSeconds: an upgrade of a
-  # large database can spend far longer than 15m in its migrations, and a
-  # timeout here fails the apply while the migration carries on.
+  # The default is 1h, the same as the chart's api.progressDeadlineSeconds: an
+  # upgrade of a large database can spend far longer than 15m in its migrations,
+  # and a timeout here fails the apply while the migration carries on.
   wait    = true
-  timeout = 3600
+  timeout = var.helm_timeout_seconds
 
   values = concat([yamlencode(local.chart_values)], var.values_overrides)
 

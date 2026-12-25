@@ -595,6 +595,8 @@ twice.
 
 ## Upgrading
 
+Back up Postgres first: [Upgrading and going back](../UPGRADING.md) has the commands.
+
 1. Check out the new installer tag; keep `terraform.tfvars` and the state.
 2. Set `chart_version`.
 3. Answer every `capabilities.yaml` entry newer than your version in
@@ -610,7 +612,8 @@ twice.
    comes from the release record of an apply made by an older installer. It
    shows once: after this apply, plans print `(sensitive value)`. Do not share
    plan output that shows it.
-5. `terraform apply`. Roll back with `helm rollback marshal -n marshal`.
+5. `terraform apply`. To return to the previous version, follow
+   [Upgrading and going back](../UPGRADING.md).
 
 ## Design references
 

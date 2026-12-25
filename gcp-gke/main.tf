@@ -168,6 +168,8 @@ module "marshal" {
 
   values_overrides = var.values_overrides
 
+  helm_timeout_seconds = var.helm_timeout_seconds
+
   # When provisioning, install only after both node pools are ready, and (if
   # enabled) after nodes can actually read the cache. Empty (count 0) in the
   # reuse / no-cache paths — a no-op dependency either way.

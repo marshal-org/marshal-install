@@ -59,6 +59,8 @@ module "marshal" {
 
   values_overrides = var.values_overrides
 
+  helm_timeout_seconds = var.helm_timeout_seconds
+
   depends_on = [
     kubernetes_namespace.marshal,
     kubernetes_deployment.postgres,

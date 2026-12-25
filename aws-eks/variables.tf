@@ -879,3 +879,15 @@ variable "values_overrides" {
   type        = list(string)
   default     = []
 }
+
+variable "helm_timeout_seconds" {
+  description = "Seconds terraform apply waits for the Marshal release to become ready. Raise it when your database migrations take longer. On gcp-gke the apply's access token lasts about an hour, so a longer wait does not help there (see gcp-gke/README.md)."
+  type        = number
+  default     = 3600
+  nullable    = false
+
+  validation {
+    condition     = var.helm_timeout_seconds >= 300 && floor(var.helm_timeout_seconds) == var.helm_timeout_seconds
+    error_message = "helm_timeout_seconds must be a whole number of seconds, 300 or more."
+  }
+}

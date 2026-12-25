@@ -385,7 +385,7 @@ capabilities:
   - id: helm-apply-timeout
     since: unreleased
     flavors: [aws-eks, gcp-gke, single-node-k3s]
-    variables: []
+    variables: [helm_timeout_seconds]
     kind: default-changed
     default: "3600 seconds"
     previous: "900 seconds"
@@ -395,10 +395,12 @@ capabilities:
       terraform apply now waits up to one hour for Marshal to become ready, so a long
       database migration no longer fails the apply. An install that is stuck also takes
       up to one hour to report it instead of 15 minutes; watch the pods meanwhile.
+      On gcp-gke the apply's access token lasts about an hour from the start of the
+      run; see "A long upgrade and the access token" in gcp-gke/README.md.
     question: >-
       terraform apply now waits up to an hour for the upgrade to finish. Is that fine
       for the pipeline or session you run it from (job time limit, credential lifetime)?
     recommend: "Yes. Allow at least an hour in any pipeline that runs the apply."
-    enable: "nothing to set"
-    disable: "not configurable"
+    enable: "nothing to set; helm_timeout_seconds = 7200 waits longer"
+    disable: "helm_timeout_seconds = 900"
     needs: ""

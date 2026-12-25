@@ -114,7 +114,7 @@ all gitignored), so switching versions never touches them and never asks you
 to merge anything.
 
 ```bash
-git clone --branch v0.43.0 https://github.com/marshal-org/marshal-install.git
+git clone --branch v0.45.1 https://github.com/marshal-org/marshal-install.git
 cd marshal-install/aws-eks                      # or gcp-gke, or single-node-k3s
 
 cp ../examples/aws-eks.tfvars.example terraform.tfvars
@@ -160,6 +160,9 @@ Point Terraform at them: `terraform apply -var-file=/path/to/your/prod.tfvars`.
 
 ### Upgrading
 
+Back up Postgres first. [UPGRADING.md](UPGRADING.md) has the commands, and how to return to the
+previous version.
+
 ```bash
 git fetch --tags
 git checkout v<new-version>      # your tfvars, your override and your state stay put
@@ -197,4 +200,4 @@ Marshal product it installs. See [`NOTICE`](NOTICE).
 
 ---
 
-Generated for Marshal chart version `0.43.0`, published as `v0.43.0`.
+Generated for Marshal chart version `0.45.1`, published as `v0.45.1`.
